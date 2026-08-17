@@ -39,12 +39,26 @@
              prog: [[0, "min"], [8, "maj"], [10, "maj"], [0, "min"]] },
   };
 
-  let ctx = null, running = false, timer = null;
-  let tempo = 120, styleKey = "rock", keyRoot = 0, mode = "me";
+  // scales for the on-screen "what to play" guide (intervals from root)
+  const SCALES = {
+    minpent:  [0, 3, 5, 7, 10],
+    majpent:  [0, 2, 4, 7, 9],
+    blues:    [0, 3, 5, 6, 7, 10],
+    natmin:   [0, 2, 3, 5, 7, 8, 10],
+    dorian:   [0, 2, 3, 5, 7, 9, 10],
+    phrygian: [0, 1, 3, 5, 7, 8, 10],
+    harmmin:  [0, 2, 3, 5, 7, 8, 11],
+  };
+
+  let ctx = null, master = null, running = false, timer = null;
+  let tempo = 120, styleKey = "rock", keyRoot = 0, mode = "me", scaleKey = "minpent";
   let step = 0, bar = 0, nextTime = 0;
   let noiseBuf = null;
   const mute = { drums: false, bass: false, chords: false };
   const curveCache = {};
+
+  // Rocksmith-style dynamics: the band's energy follows how hard/busy you play.
+  let intensity = 0.5, tier = 1;
 
   // follow-me analysis
   let stream = null, analyser = null, abuf = null, raf = null, detectTimer = null;
@@ -58,12 +72,38 @@
     curveCache[amount] = c;
     return c;
   }
+  const out = () => master || ctx.destination; // all voices bus through master
   function ensureNoise() {
     if (noiseBuf) return;
     noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 0.5, ctx.sampleRate);
     const d = noiseBuf.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   }
+
+  // ---- energy / scale guide ----
+  // The on-screen scale tells you what notes are safe to play over the band.
+  function renderScale() {
+    const el = $("jamScaleNotes");
+    if (!el) return;
+    const ivs = SCALES[scaleKey] || SCALES.minpent;
+    el.textContent = ivs.map((iv) => D.NOTES[(keyRoot + iv) % 12]).join("  ");
+  }
+  // Rocksmith idea: the harder/busier you play, the bigger the band gets.
+  // tier 0 = laid back, 1 = the groove, 2 = full send.
+  function setIntensity(v) {
+    intensity = Math.max(0, Math.min(1, v));
+    tier = intensity < 0.34 ? 0 : intensity < 0.68 ? 1 : 2;
+    const fill = $("jamIntensity");
+    if (fill) fill.style.width = Math.round(intensity * 100) + "%";
+  }
+  // hat density scales with energy so the kit opens up when you dig in
+  function hatsFor(st) {
+    if (mute.drums) return [];
+    if (tier <= 0) return [0, 4, 8, 12];
+    if (tier >= 2) return ALL16;
+    return st.hat;
+  }
+  const energyGain = () => 0.82 + tier * 0.17; // 0.82 / 0.99 / 1.16 by tier
 
   // ---- drum voices ----
   function kick(t, punch) {
@@ -73,7 +113,7 @@
     o.frequency.exponentialRampToValueAtTime(45, t + 0.07);
     g.gain.setValueAtTime(1.0, t);
     g.gain.exponentialRampToValueAtTime(0.001, t + (punch || 0.14));
-    o.connect(g); g.connect(ctx.destination);
+    o.connect(g); g.connect(out());
     o.start(t); o.stop(t + (punch || 0.14) + 0.02);
   }
   function snare(t) {
@@ -84,7 +124,7 @@
     const g = ctx.createGain();
     g.gain.setValueAtTime(0.6, t);
     g.gain.exponentialRampToValueAtTime(0.001, t + 0.14);
-    n.connect(hp); hp.connect(g); g.connect(ctx.destination);
+    n.connect(hp); hp.connect(g); g.connect(out());
     n.start(t); n.stop(t + 0.15);
   }
   function hat(t) {
@@ -95,7 +135,7 @@
     const g = ctx.createGain();
     g.gain.setValueAtTime(0.14, t);
     g.gain.exponentialRampToValueAtTime(0.001, t + 0.03);
-    n.connect(hp); hp.connect(g); g.connect(ctx.destination);
+    n.connect(hp); hp.connect(g); g.connect(out());
     n.start(t); n.stop(t + 0.04);
   }
 
@@ -109,8 +149,8 @@
     g.gain.exponentialRampToValueAtTime(0.45, t + 0.01);
     g.gain.exponentialRampToValueAtTime(0.001, t + dur);
     o.connect(lp); lp.connect(g);
-    if (dist) { const ws = ctx.createWaveShaper(); ws.curve = distCurve(dist); const pg = ctx.createGain(); pg.gain.value = 0.5; g.connect(ws); ws.connect(pg); pg.connect(ctx.destination); }
-    else g.connect(ctx.destination);
+    if (dist) { const ws = ctx.createWaveShaper(); ws.curve = distCurve(dist); const pg = ctx.createGain(); pg.gain.value = 0.5; g.connect(ws); ws.connect(pg); pg.connect(out()); }
+    else g.connect(out());
     o.start(t); o.stop(t + dur + 0.02);
   }
   function chordVoice(t, midis, dur, st) {
@@ -123,8 +163,8 @@
     if (st.dist) {
       const ws = ctx.createWaveShaper(); ws.curve = distCurve(st.dist); ws.oversample = "2x";
       const pg = ctx.createGain(); pg.gain.value = 0.45;
-      g.connect(ws); ws.connect(pg); pg.connect(ctx.destination);
-    } else g.connect(ctx.destination);
+      g.connect(ws); ws.connect(pg); pg.connect(out());
+    } else g.connect(out());
     const type = st.chord === "pad" ? "triangle" : st.chord === "jazz" ? "sine" : "sawtooth";
     for (const m of midis) {
       const o = ctx.createOscillator(); o.type = type; o.frequency.value = D.freqOfMidi(m);
@@ -147,7 +187,9 @@
     const st = STYLES[styleKey];
     if (st.kick.includes(stepIdx)) kick(t, st.kickPunch);
     if (st.snare.includes(stepIdx)) snare(t);
-    if (st.hat.includes(stepIdx)) hat(t);
+    if (hatsFor(st).includes(stepIdx)) hat(t);
+    // full send: ghost-snare backbeat lead-in for extra push
+    if (tier >= 2 && (stepIdx === 7 || stepIdx === 15)) snare(t);
 
     const stepDur = (60 / tempo) / 4;
     const { rootPc, qual } = chordForBar(bar);
@@ -169,6 +211,7 @@
     if (!running) return;
     const st = STYLES[styleKey];
     const stepDur = (60 / tempo) / 4;
+    if (master) master.gain.setTargetAtTime(energyGain(), ctx.currentTime, 0.2);
     while (nextTime < ctx.currentTime + 0.12) {
       const swungOffset = (step % 2 === 1) ? st.swing * stepDur : 0;
       scheduleStep(step, nextTime + swungOffset);
@@ -204,6 +247,9 @@
       lastOnset = now; onsets.push(now); if (onsets.length > 12) onsets.shift();
     }
     prevLevel = level;
+    // energy follows loudness: dig in and the band grows; back off and it settles
+    const target = Math.min(1, level * 6);
+    setIntensity(intensity + (target - intensity) * (target > intensity ? 0.06 : 0.02));
     if ((mf++ % 3) === 0) {
       const { freq } = D.autoCorrelate(abuf, ctx.sampleRate);
       if (freq > 0 && freq < 2000) { pitchClasses.push(D.midiFromFreq(freq) % 12); if (pitchClasses.length > 60) pitchClasses.shift(); }
@@ -223,6 +269,7 @@
       const counts = new Array(12).fill(0);
       pitchClasses.forEach((pc) => counts[((pc % 12) + 12) % 12]++);
       keyRoot = counts.indexOf(Math.max(...counts));
+      renderScale();
     }
     reflectDetect();
   }
@@ -239,11 +286,14 @@
   // ---- start / stop ----
   async function start() {
     ctx = new (window.AudioContext || window.webkitAudioContext)();
+    master = ctx.createGain(); master.gain.value = energyGain(); master.connect(ctx.destination);
     running = true;
     tempo = STYLES[styleKey].tempo;          // seed with the style's tempo
     $("jamTempo").value = Math.min(200, tempo); $("jamTempoVal").textContent = tempo;
     step = 0; bar = 0; nextTime = ctx.currentTime + 0.15;
     onsets = []; pitchClasses = [];
+    // "join the band" has no mic → hold a steady mid-energy groove
+    setIntensity(mode === "me" ? 0.35 : 0.5);
     $("jamBtn").textContent = "■ Stop the band";
     $("jamStatus").textContent = "playing…"; $("jamStatus").classList.add("live");
     if (mode === "me") {
@@ -263,7 +313,7 @@
     if (detectTimer) clearInterval(detectTimer); detectTimer = null;
     if (stream) stream.getTracks().forEach((t) => t.stop());
     if (ctx) ctx.close();
-    ctx = stream = analyser = null; noiseBuf = null;
+    ctx = master = stream = analyser = null; noiseBuf = null;
     $("jamBtn").textContent = "▶ Start the band";
     $("jamStatus").textContent = "stopped"; $("jamStatus").classList.remove("live");
   }
@@ -287,7 +337,8 @@
     $("jamTempo").value = Math.min(200, tempo); $("jamTempoVal").textContent = tempo;
   });
   $("jamTempo").addEventListener("input", (e) => { tempo = +e.target.value; $("jamTempoVal").textContent = tempo; });
-  $("jamKey").addEventListener("change", (e) => { keyRoot = +e.target.value; });
+  $("jamKey").addEventListener("change", (e) => { keyRoot = +e.target.value; renderScale(); });
+  if ($("jamScale")) $("jamScale").addEventListener("change", (e) => { scaleKey = e.target.value; renderScale(); });
   $("muteDrums").addEventListener("change", (e) => (mute.drums = e.target.checked));
   $("muteBass").addEventListener("change", (e) => (mute.bass = e.target.checked));
   $("muteChords").addEventListener("change", (e) => (mute.chords = e.target.checked));
@@ -296,6 +347,7 @@
   function build() {
     if ($("jamKey").children.length === 0)
       $("jamKey").innerHTML = D.NOTES.map((n, i) => `<option value="${i}">${n}</option>`).join("");
+    renderScale();
     setMode("me");
   }
 

@@ -191,6 +191,19 @@ body {
 .detect-tag b { color: var(--gold-bright); }
 .detect-tag.warn { border-color: var(--ember); color: var(--gold-bright); }
 
+/* scale guide — what notes are safe over the band */
+.jam-scale { margin: 10px 0 4px; color: var(--ink-soft); font-size: 14px; }
+.jam-scale #jamScaleNotes { color: var(--gold-bright); font-weight: 700;
+  letter-spacing: 2px; font-variant-numeric: tabular-nums; }
+/* band-energy meter — grows as you dig in */
+.jam-energy { margin: 6px 0 2px; color: var(--ink-soft); font-size: 13px; }
+.jam-energy .energy-hint { color: var(--ink-faint); font-size: 12px; }
+.energy-meter { margin-top: 6px; height: 8px; border-radius: 999px;
+  background: var(--panel-2); border: 1px solid var(--line); overflow: hidden; }
+.energy-fill { height: 100%; width: 50%; border-radius: 999px;
+  background: linear-gradient(90deg, #7fd18c, var(--gold-bright), var(--ember));
+  transition: width 0.15s ease; }
+
 /* ---- Load pane ---- */
 .load-pane { flex: 1; display: grid; place-items: center; padding: 24px; }
 .load-card {

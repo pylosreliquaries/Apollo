@@ -182,10 +182,26 @@
         <label class="input-pick">Key
           <select id="jamKey"></select>
         </label>
+        <label class="input-pick">Scale
+          <select id="jamScale">
+            <option value="minpent">Minor Pentatonic</option>
+            <option value="majpent">Major Pentatonic</option>
+            <option value="blues">Blues</option>
+            <option value="natmin">Natural Minor</option>
+            <option value="dorian">Dorian</option>
+            <option value="phrygian">Phrygian</option>
+            <option value="harmmin">Harmonic Minor</option>
+          </select>
+        </label>
         <label class="metro-tempo">Tempo <b id="jamTempoVal">110</b>
           <input id="jamTempo" type="range" min="50" max="200" value="110" />
         </label>
         <span id="jamStatus" class="mic-status">stopped</span>
+      </div>
+
+      <div class="jam-scale">Play in: <span id="jamScaleNotes">—</span></div>
+      <div class="jam-energy">Band energy <span class="energy-hint">(follows how hard you play)</span>
+        <div class="energy-meter"><div class="energy-fill" id="jamIntensity"></div></div>
       </div>
 
       <div class="jam-parts">
