@@ -162,12 +162,72 @@ ipcMain.handle("separate", async (_evt, inputPath, model) => {
       if (code === 0 && manifestPath && fs.existsSync(manifestPath)) {
         try {
           const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
+          manifest._path = manifestPath;   // so we can transcribe it later
           resolve(manifest);
         } catch (e) {
           reject(new Error("Finished, but the stem manifest was unreadable."));
         }
       } else {
         reject(new Error(`Separation failed (exit ${code}).\n${stderrTail.slice(-600)}`));
+      }
+    });
+  });
+});
+
+// Transcribe the stems in a manifest into notation (tabs / piano-roll / grid).
+// Streams "transcribe-progress" lines and resolves with the updated manifest.
+ipcMain.handle("transcribe", async (_evt, manifestPath) => {
+  return new Promise((resolve, reject) => {
+    if (!manifestPath || !fs.existsSync(manifestPath)) {
+      return reject(new Error("Stem manifest not found — split a song first."));
+    }
+    const script = path.join(__dirname, "backend", "transcribe.py");
+    const env = withFfmpegOnPath({ ...process.env });
+    const py = spawn(pythonCmd(), [script, manifestPath], { windowsHide: true, env });
+    let notesPath = null;
+    let stderrTail = "";
+
+    const send = (msg) => win && win.webContents.send("transcribe-progress", msg);
+
+    py.stdout.on("data", (buf) => {
+      for (const line of buf.toString().split(/\r?\n/)) {
+        if (!line.trim()) continue;
+        if (line.startsWith("APOLLO_NOTES:")) {
+          notesPath = line.slice("APOLLO_NOTES:".length).trim();
+        } else if (line.startsWith("APOLLO:")) {
+          send(line.slice("APOLLO:".length).trim());
+        }
+      }
+    });
+    py.stderr.on("data", (buf) => { stderrTail = (stderrTail + buf.toString()).slice(-4000); });
+
+    py.on("error", (err) => {
+      reject(err.code === "ENOENT"
+        ? new Error("Python was not found. Run setup first.")
+        : err);
+    });
+
+    py.on("close", (code) => {
+      if (code === 0 && notesPath && fs.existsSync(notesPath)) {
+        try {
+          const manifest = JSON.parse(fs.readFileSync(notesPath, "utf8"));
+          manifest._path = notesPath;
+          // Inline each stem's notes so the sandboxed UI can read them without
+          // hitting the CSP wall on file: fetches.
+          for (const stem of manifest.stems || []) {
+            if (stem.notes && fs.existsSync(stem.notes)) {
+              try { stem.notesData = JSON.parse(fs.readFileSync(stem.notes, "utf8")); }
+              catch { /* leave this stem without notation */ }
+            }
+          }
+          resolve(manifest);
+        } catch (e) {
+          reject(new Error("Finished, but the notation manifest was unreadable."));
+        }
+      } else if (code === 3) {
+        reject(new Error("basic-pitch isn't installed yet. Run setup.bat to enable notation."));
+      } else {
+        reject(new Error(`Transcription failed (exit ${code}).\n${stderrTail.slice(-600)}`));
       }
     });
   });

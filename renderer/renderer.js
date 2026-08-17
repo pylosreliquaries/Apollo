@@ -16,6 +16,7 @@ $("pickBtn").addEventListener("click", async () => {
 });
 
 window.apollo.onProgress((msg) => { $("progress").textContent = msg; });
+window.apollo.onTranscribeProgress((msg) => { $("transcribeStatus").textContent = msg; });
 
 $("splitBtn").addEventListener("click", async () => {
   if (!picked) return;
@@ -44,11 +45,14 @@ $("newSongBtn").addEventListener("click", () => {
 });
 
 // ---- Player state ---------------------------------------------------------
-let stems = [];        // { meta, audio, muted, soloed, volume }
+let stems = [];        // { meta, audio, muted, soloed, volume, notesData, view, row, notesBtn }
 let raf = null;
 let duration = 0;
 let loopA = null, loopB = null;
 let tempo = 1.0;
+let curManifest = null;      // the loaded manifest (carries _path for transcription)
+let activeNotesStem = null;  // the stem whose notation is on screen
+let transcribing = false;
 
 function fileUrl(p) {
   return "file:///" + encodeURI(p.replace(/\\/g, "/")).replace(/#/g, "%23");
@@ -62,8 +66,14 @@ const master = () => (stems[0] ? stems[0].audio : null);
 
 function startPlayer(manifest) {
   teardownPlayer();
+  curManifest = manifest;
   $("nowTitle").textContent = manifest.title || "Untitled";
   $("nowSub").textContent = `${manifest.stems.length} stems · ${manifest.model}`;
+  // Reset the notation UI for the new song.
+  $("transcribeBtn").textContent = "♪ Transcribe to notation";
+  $("transcribeBtn").disabled = false;
+  $("transcribeStatus").textContent = "";
+  closeNotation();
 
   const container = $("stems");
   container.innerHTML = "";
@@ -103,12 +113,22 @@ function renderStem(state) {
     <div class="stem-btns">
       <button class="sbtn btn-mute" title="Mute">M</button>
       <button class="sbtn btn-solo" title="Solo">S</button>
+      <button class="sbtn btn-notes" title="Show notation" disabled>♪</button>
     </div>
     <input class="vol" type="range" min="0" max="100" value="100" title="Volume" />`;
 
   const mBtn = row.querySelector(".btn-mute");
   const sBtn = row.querySelector(".btn-solo");
+  const nBtn = row.querySelector(".btn-notes");
   const vol = row.querySelector(".vol");
+  state.row = row;
+  state.notesBtn = nBtn;
+
+  nBtn.addEventListener("click", () => {
+    if (!state.notesData) return;
+    if (activeNotesStem === state) closeNotation();
+    else openNotation(state);
+  });
 
   mBtn.addEventListener("click", () => {
     state.muted = !state.muted;
@@ -202,6 +222,7 @@ function tick() {
       $("seek").value = Math.min(1000, (t / duration) * 1000);
       $("cur").textContent = fmt(t);
     }
+    if (activeNotesStem) window.Notation.tick(t);
     // Loop back at B.
     if (loopA !== null && loopB !== null && t >= loopB) {
       syncAll(loopA);
@@ -220,11 +241,64 @@ function tick() {
 function teardownPlayer() {
   if (raf) cancelAnimationFrame(raf);
   raf = null;
+  closeNotation();
   stems.forEach((s) => { s.audio.pause(); s.audio.src = ""; });
   stems = [];
   duration = 0; loopA = loopB = null; tempo = 1.0;
   $("tempo").value = 100; $("tempoVal").textContent = "100%";
   $("seek").value = 0;
+}
+
+// ---- Notation (Stage 2) ---------------------------------------------------
+const VIEW_LABEL = { tab: "Tab", roll: "Piano roll", grid: "Rhythm" };
+
+$("transcribeBtn").addEventListener("click", async () => {
+  if (!curManifest || !curManifest._path || transcribing) return;
+  transcribing = true;
+  $("transcribeBtn").disabled = true;
+  $("transcribeStatus").textContent = "Analyzing stems… the first run downloads the model.";
+  try {
+    const m = await window.apollo.transcribe(curManifest._path);
+    for (const rs of m.stems || []) {
+      const st = stems.find((s) => s.meta.name === rs.name);
+      if (st && rs.notesData) {
+        st.notesData = rs.notesData;
+        st.view = rs.view;
+        if (st.notesBtn) { st.notesBtn.disabled = false; st.notesBtn.classList.add("ready"); }
+      }
+    }
+    curManifest = m;
+    const n = stems.filter((s) => s.notesData).length;
+    $("transcribeStatus").textContent = n
+      ? `Notation ready for ${n} stem${n > 1 ? "s" : ""} — tap ♪ on a stem.`
+      : "No notation was produced.";
+    $("transcribeBtn").textContent = "♪ Re-transcribe";
+  } catch (err) {
+    $("transcribeStatus").textContent = "⚠ " + (err && err.message ? err.message : err);
+  } finally {
+    transcribing = false;
+    $("transcribeBtn").disabled = false;
+  }
+});
+
+function openNotation(state) {
+  activeNotesStem = state;
+  stems.forEach((s) => s.row && s.row.classList.toggle("showing-notes", s === state));
+  $("notationPanel").classList.remove("hidden");
+  $("notationTitle").textContent = `${state.meta.label} · ${VIEW_LABEL[state.view] || "Notes"}`;
+  const d = state.notesData;
+  const count = d.kind === "grid" ? (d.onsets || []).length : (d.notes || []).length;
+  $("notationHint").textContent = d.kind === "grid"
+    ? `${count} hits · playhead follows the song`
+    : `${count} notes · playhead follows the song`;
+  window.Notation.open($("notation"), d, state.meta.color);
+}
+
+function closeNotation() {
+  activeNotesStem = null;
+  stems.forEach((s) => s.row && s.row.classList.remove("showing-notes"));
+  if (window.Notation) window.Notation.clear();
+  $("notationPanel").classList.add("hidden");
 }
 
 // ===========================================================================

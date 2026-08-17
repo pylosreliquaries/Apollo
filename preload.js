@@ -9,4 +9,10 @@ contextBridge.exposeInMainWorld("apollo", {
     ipcRenderer.on("separate-progress", handler);
     return () => ipcRenderer.removeListener("separate-progress", handler);
   },
+  transcribe: (manifestPath) => ipcRenderer.invoke("transcribe", manifestPath),
+  onTranscribeProgress: (cb) => {
+    const handler = (_e, msg) => cb(msg);
+    ipcRenderer.on("transcribe-progress", handler);
+    return () => ipcRenderer.removeListener("transcribe-progress", handler);
+  },
 });

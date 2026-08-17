@@ -24,5 +24,18 @@ if errorlevel 1 (
 )
 
 echo.
-echo Done! Apollo's stem splitter is ready. Launch with Apollo.bat.
+echo Installing the notation engine ^(basic-pitch via ONNX^) for tabs/piano-roll...
+REM basic-pitch's wheel hard-pins tensorflow, which has no Python 3.12 build,
+REM so install it WITHOUT deps and provide the ONNX runtime + audio deps instead.
+py -m pip install basic-pitch --no-deps
+py -m pip install -r "backend\requirements-notation.txt"
+if errorlevel 1 (
+  echo.
+  echo Notation setup failed ^(stem splitting still works^). Scroll up for the error.
+  pause
+  exit /b 1
+)
+
+echo.
+echo Done! Apollo's stem splitter AND notation are ready. Launch with Apollo.bat.
 pause

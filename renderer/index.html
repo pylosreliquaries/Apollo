@@ -65,7 +65,20 @@
         </div>
       </div>
 
+      <div class="notation-bar">
+        <button id="transcribeBtn" class="chip chip-go">♪ Transcribe to notation</button>
+        <span id="transcribeStatus" class="notation-status"></span>
+      </div>
+
       <div id="stems" class="stems"></div>
+
+      <div class="notation-panel hidden" id="notationPanel">
+        <div class="notation-head">
+          <span id="notationTitle">Notation</span>
+          <span class="notation-hint" id="notationHint"></span>
+        </div>
+        <div id="notation" class="notation hidden"></div>
+      </div>
     </main>
   </div>
 
@@ -220,6 +233,7 @@
   <script src="coach.js"></script>
   <script src="tuner.js"></script>
   <script src="band.js"></script>
+  <script src="notation.js"></script>
   <script src="renderer.js"></script>
 </body>
 </html>

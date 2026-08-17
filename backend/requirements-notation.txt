@@ -1,0 +1,14 @@
+# Apollo Stage 2 — transcription (notation) runtime.
+#
+# NOTE: basic-pitch itself is installed separately with --no-deps (see setup.bat).
+# Its published wheel hard-pins tensorflow<2.15.1, which has NO Python 3.12
+# wheels, so a normal `pip install basic-pitch` is impossible on 3.12. We don't
+# need TensorFlow: basic-pitch 0.4.0 runs its bundled ONNX model through
+# onnxruntime, so we install that backend plus the audio/midi deps by hand.
+onnxruntime
+librosa
+pretty_midi
+mir_eval
+resampy<0.4.3
+# pretty_midi still imports pkg_resources, which setuptools >=81 dropped.
+setuptools<81
