@@ -210,14 +210,19 @@
 
   // ---- start / stop ----
   async function start() {
+    const deviceId = $("inputDevice").value;
+    const audioConstraints = {
+      echoCancellation: false, noiseSuppression: false, autoGainControl: false,
+    };
+    if (deviceId) audioConstraints.deviceId = { exact: deviceId };
     try {
-      micStream = await navigator.mediaDevices.getUserMedia({ audio: {
-        echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+      micStream = await navigator.mediaDevices.getUserMedia({ audio: audioConstraints });
     } catch (e) {
-      $("micStatus").textContent = "mic blocked";
-      feed("I couldn't access the mic. Check Windows mic permissions and try again.", "warn");
+      $("micStatus").textContent = "input blocked";
+      feed("I couldn't access that input. Check Windows privacy/mic permissions or pick another device.", "warn");
       return;
     }
+    populateInputs(); // labels are available now that we have permission
     audioCtx = new (window.AudioContext || window.webkitAudioContext)();
     const src = audioCtx.createMediaStreamSource(micStream);
     analyser = audioCtx.createAnalyser();
@@ -254,8 +259,27 @@
     $("timingVerdict").textContent = "—";
   }
 
+  // ---- input device selection (mics + plugged-in audio interfaces) ----
+  async function populateInputs() {
+    try {
+      const devices = await navigator.mediaDevices.enumerateDevices();
+      const inputs = devices.filter((d) => d.kind === "audioinput");
+      const sel = $("inputDevice");
+      const prev = sel.value;
+      sel.innerHTML = `<option value="">Default input</option>` +
+        inputs.map((d, i) =>
+          `<option value="${d.deviceId}">${d.label || ("Input " + (i + 1))}</option>`).join("");
+      if (prev && inputs.some((d) => d.deviceId === prev)) sel.value = prev;
+    } catch { /* enumerate can fail before permission; ignore */ }
+  }
+  if (navigator.mediaDevices) {
+    navigator.mediaDevices.addEventListener?.("devicechange", populateInputs);
+    populateInputs(); // initial (labels may be blank until first permission grant)
+  }
+
   // ---- controls ----
   $("micBtn").addEventListener("click", () => (running ? stop() : start()));
+  $("inputDevice").addEventListener("change", () => { if (running) { stop(); start(); } });
   $("metroOn").addEventListener("change", (e) => {
     metroEnabled = e.target.checked;
     if (running && metroEnabled && !metroTimer) {
@@ -270,6 +294,30 @@
     $("metroVal").textContent = tempo;
   });
 
-  // expose so the view switcher can turn the mic off when you leave Coach
-  window.Coach = { stopIfRunning: () => { if (running) stop(); } };
+  // Called from a lesson drill's "Practice with Coach" button.
+  function applyDrill({ title, drill, tempo: bpm }) {
+    const banner = $("coachDrill");
+    banner.style.display = "block";
+    banner.innerHTML = `<div class="drill-now"><b>Now practicing:</b> ${title}</div>
+      <div class="drill-text">${drill}</div>`;
+    if (bpm) {
+      tempo = bpm;
+      $("metroTempo").value = bpm;
+      $("metroVal").textContent = bpm;
+      $("metroOn").checked = true;
+      metroEnabled = true;
+    }
+    if (!running) {
+      start();
+    } else if (metroEnabled && !metroTimer) {
+      nextBeatTime = audioCtx.currentTime + 0.1;
+      metroTimer = setInterval(metroScheduler, 25);
+    }
+    feed(`Loaded drill: ${title}. ${bpm ? "Metronome set to " + bpm + " bpm. " : ""}Play when ready. 🎧`, "muted");
+  }
+
+  window.Coach = {
+    stopIfRunning: () => { if (running) stop(); },
+    applyDrill,
+  };
 })();

@@ -311,6 +311,7 @@ function renderPath() {
           <div class="tier-section-label">Key skills</div>
           <ul class="tier-skills">${skills}</ul>
           <div class="tier-drill"><b>Drill:</b> ${t.drill}</div>
+          <button class="drill-btn" data-idx="${i}">🎙 Practice with Coach</button>
         </div>
       </div>`;
   }).join("");
@@ -326,5 +327,21 @@ function renderPath() {
 
   $("roadmap").querySelectorAll(".tier-head").forEach((head) => {
     head.addEventListener("click", () => head.parentElement.classList.toggle("open"));
+  });
+
+  // "Practice with Coach" — jump to Coach, set tempo from the drill text, listen.
+  $("roadmap").querySelectorAll(".drill-btn").forEach((b) => {
+    b.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const t = combined[+b.dataset.idx];
+      const m = /(\d{2,3})\s*bpm/i.exec(t.drill);
+      const bpm = m ? +m[1] : null;
+      showView("coach");
+      window.Coach.applyDrill({
+        title: `${genre.label} ${inst.label} · ${t.name}`,
+        drill: t.drill,
+        tempo: bpm,
+      });
+    });
   });
 }

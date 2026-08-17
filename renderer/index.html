@@ -87,11 +87,16 @@
     <div class="coach-wrap">
       <div class="coach-head">
         <h1>Live Coach</h1>
-        <p>Play into your mic and get real-time feedback on pitch, timing &amp; dynamics. Best with single notes / scales / riffs.</p>
+        <p>Play into your mic — or plug your instrument into an audio interface and pick it below — and get real-time feedback on pitch, timing &amp; dynamics. Best with single notes / scales / riffs.</p>
       </div>
+
+      <div id="coachDrill" class="coach-drill" style="display:none"></div>
 
       <div class="coach-controls">
         <button id="micBtn" class="btn-primary">🎙 Start listening</button>
+        <label class="input-pick">Input
+          <select id="inputDevice"><option value="">Default input</option></select>
+        </label>
         <label class="metro-toggle"><input type="checkbox" id="metroOn" /> Metronome</label>
         <label class="metro-tempo">Tempo <b id="metroVal">90</b>
           <input id="metroTempo" type="range" min="40" max="220" value="90" />
