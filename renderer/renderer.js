@@ -226,3 +226,82 @@ function teardownPlayer() {
   $("tempo").value = 100; $("tempoVal").textContent = "100%";
   $("seek").value = 0;
 }
+
+// ===========================================================================
+// The Academy — beginner → death metal roadmaps (data in lessons.js).
+// ===========================================================================
+$("navPlay").addEventListener("click", () => showView("play"));
+$("navLearn").addEventListener("click", () => showView("learn"));
+
+function showView(which) {
+  const play = which === "play";
+  $("playView").classList.toggle("hidden", !play);
+  $("learnView").classList.toggle("hidden", play);
+  $("navPlay").classList.toggle("active", play);
+  $("navLearn").classList.toggle("active", !play);
+  if (!play && !learnBuilt) buildAcademy();
+}
+
+let learnBuilt = false;
+let currentInstrument = null;
+
+function buildAcademy() {
+  const picker = $("instrumentPicker");
+  const keys = Object.keys(window.LESSONS);
+  picker.innerHTML = keys.map((k) => {
+    const it = window.LESSONS[k];
+    return `<button class="inst-btn" data-key="${k}" style="--c:${it.color}">
+      <span class="inst-icon">${it.icon}</span>
+      <span class="inst-label">${it.label}</span>
+    </button>`;
+  }).join("");
+  picker.querySelectorAll(".inst-btn").forEach((btn) => {
+    btn.addEventListener("click", () => selectInstrument(btn.dataset.key));
+  });
+  learnBuilt = true;
+  selectInstrument(keys[0]);
+}
+
+function selectInstrument(key) {
+  currentInstrument = key;
+  document.querySelectorAll(".inst-btn").forEach((b) =>
+    b.classList.toggle("active", b.dataset.key === key));
+  renderRoadmap(window.LESSONS[key]);
+}
+
+function renderRoadmap(inst) {
+  const road = $("roadmap");
+  const tiers = inst.tiers.map((t, i) => {
+    const skills = t.skills.map((s) => `<li>${s}</li>`).join("");
+    const open = i === 0 ? " open" : "";
+    return `
+      <div class="tier${open}" data-idx="${i}" style="--c:${inst.color}">
+        <div class="tier-head">
+          <div class="tier-badge">${t.level}</div>
+          <div class="tier-heading">
+            <div class="tier-name">${t.name}${t.level === 6 ? ' <span class="skull">💀</span>' : ""}</div>
+            <div class="tier-goal">${t.goal}</div>
+          </div>
+          <div class="tier-caret">▾</div>
+        </div>
+        <div class="tier-body">
+          <div class="tier-section-label">Key skills</div>
+          <ul class="tier-skills">${skills}</ul>
+          <div class="tier-drill"><b>Drill:</b> ${t.drill}</div>
+        </div>
+      </div>`;
+  }).join("");
+
+  road.innerHTML = `
+    <div class="inst-intro" style="--c:${inst.color}">
+      <div class="inst-intro-top"><span class="inst-icon big">${inst.icon}</span>
+        <div><div class="inst-title">${inst.label}</div>
+        <div class="inst-blurb">${inst.blurb}</div></div></div>
+      <div class="inst-gear"><b>Gear:</b> ${inst.gear}</div>
+    </div>
+    <div class="tiers">${tiers}</div>`;
+
+  road.querySelectorAll(".tier-head").forEach((head) => {
+    head.addEventListener("click", () => head.parentElement.classList.toggle("open"));
+  });
+}
