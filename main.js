@@ -3,7 +3,7 @@
 // Python/Demucs backend, streams progress back to the UI, and hands back a
 // manifest of stem files for the player to load.
 
-const { app, BrowserWindow, ipcMain, dialog } = require("electron");
+const { app, BrowserWindow, ipcMain, dialog, session } = require("electron");
 const path = require("path");
 const fs = require("fs");
 const { spawn } = require("child_process");
@@ -29,6 +29,10 @@ function createWindow() {
 }
 
 app.whenReady().then(() => {
+  // Allow the mic for the Coach (local only; nothing leaves the machine).
+  session.defaultSession.setPermissionRequestHandler((_wc, permission, cb) => {
+    cb(permission === "media" || permission === "audioCapture");
+  });
   createWindow();
   app.on("activate", () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();

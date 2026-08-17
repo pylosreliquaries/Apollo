@@ -232,14 +232,16 @@ function teardownPlayer() {
 // ===========================================================================
 $("navPlay").addEventListener("click", () => showView("play"));
 $("navLearn").addEventListener("click", () => showView("learn"));
+$("navCoach").addEventListener("click", () => showView("coach"));
 
 function showView(which) {
-  const play = which === "play";
-  $("playView").classList.toggle("hidden", !play);
-  $("learnView").classList.toggle("hidden", play);
-  $("navPlay").classList.toggle("active", play);
-  $("navLearn").classList.toggle("active", !play);
-  if (!play && !learnBuilt) buildAcademy();
+  const views = { play: "playView", learn: "learnView", coach: "coachView" };
+  const navs = { play: "navPlay", learn: "navLearn", coach: "navCoach" };
+  for (const [key, id] of Object.entries(views)) $(id).classList.toggle("hidden", key !== which);
+  for (const [key, id] of Object.entries(navs)) $(id).classList.toggle("active", key === which);
+  if (which === "learn" && !learnBuilt) buildAcademy();
+  // leaving Coach → release the mic
+  if (which !== "coach" && window.Coach) window.Coach.stopIfRunning();
 }
 
 let learnBuilt = false;

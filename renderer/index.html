@@ -13,6 +13,7 @@
     <nav class="nav">
       <button id="navPlay" class="nav-btn active">Play</button>
       <button id="navLearn" class="nav-btn">Learn</button>
+      <button id="navCoach" class="nav-btn">Coach</button>
     </nav>
     <div class="subtitle">Drop in a song — learn the instruments.</div>
   </header>
@@ -81,7 +82,54 @@
     </div>
   </div>
 
+  <!-- ============ COACH VIEW ============ -->
+  <div id="coachView" class="view hidden">
+    <div class="coach-wrap">
+      <div class="coach-head">
+        <h1>Live Coach</h1>
+        <p>Play into your mic and get real-time feedback on pitch, timing &amp; dynamics. Best with single notes / scales / riffs.</p>
+      </div>
+
+      <div class="coach-controls">
+        <button id="micBtn" class="btn-primary">🎙 Start listening</button>
+        <label class="metro-toggle"><input type="checkbox" id="metroOn" /> Metronome</label>
+        <label class="metro-tempo">Tempo <b id="metroVal">90</b>
+          <input id="metroTempo" type="range" min="40" max="220" value="90" />
+        </label>
+        <span id="micStatus" class="mic-status">mic off</span>
+      </div>
+
+      <div class="coach-grid">
+        <!-- Tuner -->
+        <div class="coach-card tuner">
+          <div class="card-label">Pitch</div>
+          <div class="note-big" id="noteName">—</div>
+          <div class="cents-bar"><div class="cents-zero"></div><div class="cents-needle" id="centsNeedle"></div></div>
+          <div class="cents-read" id="centsRead">no signal</div>
+        </div>
+        <!-- Timing -->
+        <div class="coach-card timing">
+          <div class="card-label">Timing</div>
+          <div class="timing-verdict" id="timingVerdict">—</div>
+          <div class="timing-sub" id="timingSub">start the metronome &amp; play on the beat</div>
+        </div>
+        <!-- Level -->
+        <div class="coach-card level">
+          <div class="card-label">Level</div>
+          <div class="level-meter"><div class="level-fill" id="levelFill"></div></div>
+          <div class="level-read" id="levelRead">—</div>
+        </div>
+      </div>
+
+      <div class="coach-feed-label">Coach</div>
+      <div id="coachFeed" class="coach-feed">
+        <div class="feed-msg muted">Press “Start listening”, then play. I'll chime in as you go.</div>
+      </div>
+    </div>
+  </div>
+
   <script src="lessons.js"></script>
+  <script src="coach.js"></script>
   <script src="renderer.js"></script>
 </body>
 </html>

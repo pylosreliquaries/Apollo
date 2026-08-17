@@ -16,6 +16,11 @@ Named after the Greek god of music. Part of [Pylo's Reliquaries](https://pylosre
 - Instruments and genres are data in `renderer/lessons.js` (`window.INSTRUMENTS`, `window.GENRES`) — add either as a single block
 - Path = instrument foundations (levels 1–4) + genre specialization (5–6)
 
+**Live Coach** ✅ (Coach tab)
+- Listens to your mic and gives real-time feedback: **pitch/tuning** (live tuner), **timing** vs a built-in metronome (rushing/dragging in ms), and **dynamics**
+- A rolling **coach feed** narrates teacher-style tips as you play
+- Monophonic focus (single notes / scales / riffs / voice). All local — audio never leaves the machine. Code in `renderer/coach.js`
+
 ⏳ Next: Stage 2 (transcribe stems → tabs / piano-roll), Stage 3 (Synthesia play-along)
 
 ## Setup (one time)
