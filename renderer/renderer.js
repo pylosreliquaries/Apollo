@@ -233,15 +233,23 @@ function teardownPlayer() {
 $("navPlay").addEventListener("click", () => showView("play"));
 $("navLearn").addEventListener("click", () => showView("learn"));
 $("navCoach").addEventListener("click", () => showView("coach"));
+$("navTuner").addEventListener("click", () => showView("tuner"));
+$("navJam").addEventListener("click", () => showView("jam"));
 
 function showView(which) {
-  const views = { play: "playView", learn: "learnView", coach: "coachView" };
-  const navs = { play: "navPlay", learn: "navLearn", coach: "navCoach" };
+  const views = { play: "playView", learn: "learnView", coach: "coachView", tuner: "tunerView", jam: "jamView" };
+  const navs = { play: "navPlay", learn: "navLearn", coach: "navCoach", tuner: "navTuner", jam: "navJam" };
   for (const [key, id] of Object.entries(views)) $(id).classList.toggle("hidden", key !== which);
   for (const [key, id] of Object.entries(navs)) $(id).classList.toggle("active", key === which);
+
   if (which === "learn" && !learnBuilt) buildAcademy();
-  // leaving Coach → release the mic
+  if (which === "tuner" && window.Tuner) window.Tuner.build();
+  if (which === "jam" && window.Band) window.Band.build();
+
+  // release any audio owned by the views we're leaving
   if (which !== "coach" && window.Coach) window.Coach.stopIfRunning();
+  if (which !== "tuner" && window.Tuner) window.Tuner.stopIfRunning();
+  if (which !== "jam" && window.Band) window.Band.stopIfRunning();
 }
 
 let learnBuilt = false;

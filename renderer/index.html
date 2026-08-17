@@ -14,6 +14,8 @@
       <button id="navPlay" class="nav-btn active">Play</button>
       <button id="navLearn" class="nav-btn">Learn</button>
       <button id="navCoach" class="nav-btn">Coach</button>
+      <button id="navTuner" class="nav-btn">Tuner</button>
+      <button id="navJam" class="nav-btn">Jam</button>
     </nav>
     <div class="subtitle">Drop in a song — learn the instruments.</div>
   </header>
@@ -133,8 +135,75 @@
     </div>
   </div>
 
+  <!-- ============ TUNER VIEW ============ -->
+  <div id="tunerView" class="view hidden">
+    <div class="coach-wrap">
+      <div class="coach-head">
+        <h1>Tuner</h1>
+        <p>Pick your instrument and tune up. String instruments show their standard tuning; everything else gets a chromatic tuner with reference tones.</p>
+      </div>
+      <div class="picker-label">Instrument</div>
+      <div id="tunerInstruments" class="instrument-picker"></div>
+      <div class="coach-controls">
+        <button id="tunerMicBtn" class="btn-primary">🎙 Start tuning</button>
+        <span id="tunerStatus" class="mic-status">mic off</span>
+      </div>
+      <div class="coach-card tuner" style="max-width:420px;margin:0 auto 18px;">
+        <div class="note-big" id="tunerNote">—</div>
+        <div class="cents-bar"><div class="cents-zero"></div><div class="cents-needle" id="tunerNeedle"></div></div>
+        <div class="cents-read" id="tunerRead">no signal</div>
+      </div>
+      <div id="tunerTargets" class="tuner-targets"></div>
+    </div>
+  </div>
+
+  <!-- ============ JAM VIEW ============ -->
+  <div id="jamView" class="view hidden">
+    <div class="coach-wrap">
+      <div class="coach-head">
+        <h1>Jam — with a band</h1>
+        <p>An AI band on Web Audio. <b>Follow me</b>: it locks to your tempo &amp; root as you play. <b>Join the band</b>: it lays down a groove and you play over it.</p>
+      </div>
+
+      <div class="jam-mode">
+        <button id="jamFollowMe" class="mode-btn active">🎸 Band follows me</button>
+        <button id="jamFollowBand" class="mode-btn">🥁 I join the band</button>
+      </div>
+
+      <div class="coach-controls">
+        <label class="input-pick">Style
+          <select id="jamStyle">
+            <option value="rock">Rock</option><option value="pop">Pop</option>
+            <option value="funk">Funk</option><option value="blues">Blues</option>
+            <option value="jazz">Jazz</option><option value="latin">Latin</option>
+            <option value="metal">Metal</option>
+          </select>
+        </label>
+        <label class="input-pick">Key
+          <select id="jamKey"></select>
+        </label>
+        <label class="metro-tempo">Tempo <b id="jamTempoVal">110</b>
+          <input id="jamTempo" type="range" min="50" max="200" value="110" />
+        </label>
+        <span id="jamStatus" class="mic-status">stopped</span>
+      </div>
+
+      <div class="jam-parts">
+        <label><input type="checkbox" id="muteDrums" /> mute drums</label>
+        <label><input type="checkbox" id="muteBass" /> mute bass</label>
+        <label><input type="checkbox" id="muteChords" /> mute chords</label>
+      </div>
+
+      <div id="jamDetect" class="jam-detect"></div>
+      <button id="jamBtn" class="btn-primary" style="margin-top:6px;">▶ Start the band</button>
+    </div>
+  </div>
+
+  <script src="audio-dsp.js"></script>
   <script src="lessons.js"></script>
   <script src="coach.js"></script>
+  <script src="tuner.js"></script>
+  <script src="band.js"></script>
   <script src="renderer.js"></script>
 </body>
 </html>

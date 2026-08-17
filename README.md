@@ -19,7 +19,17 @@ Named after the Greek god of music. Part of [Pylo's Reliquaries](https://pylosre
 **Live Coach** ✅ (Coach tab)
 - Listens to your mic and gives real-time feedback: **pitch/tuning** (live tuner), **timing** vs a built-in metronome (rushing/dragging in ms), and **dynamics**
 - A rolling **coach feed** narrates teacher-style tips as you play
-- Monophonic focus (single notes / scales / riffs / voice). All local — audio never leaves the machine. Code in `renderer/coach.js`
+- **Drill integration**: every Academy drill has a "🎙 Practice with Coach" button that sets the tempo and starts listening
+- **Input picker**: plug an instrument into a USB audio interface and select it as the input
+- Monophonic focus. All local. Code in `renderer/coach.js`
+
+**Tuner** ✅ (Tuner tab)
+- Instrument-aware: string instruments (guitar/bass/violin/uke) show standard tuning to match string-by-string; others get a chromatic tuner + reference tones. `renderer/tuner.js`
+
+**Jam** ✅ (Jam tab)
+- A generative Web Audio band (synth drums/bass/chords) with 7 styles + key/tempo
+- **Follow me**: locks the band to your tempo & root note in real time
+- **Join the band**: plays a groove/progression you jam over. `renderer/band.js`
 
 ⏳ Next: Stage 2 (transcribe stems → tabs / piano-roll), Stage 3 (Synthesia play-along)
 
