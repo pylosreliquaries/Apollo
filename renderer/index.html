@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self'; media-src 'self' file:; style-src 'self' 'unsafe-inline'; script-src 'self'" />
+  <title>Apollo</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><span class="sun">☀</span> Apollo</div>
+    <div class="subtitle">Drop in a song — learn the instruments.</div>
+  </header>
+
+  <!-- Landing / load state -->
+  <section id="loadPane" class="load-pane">
+    <div class="load-card">
+      <div class="big-sun">🎵</div>
+      <h1>Split a song into its instruments</h1>
+      <p>Pick an MP3 and Apollo separates it into vocals, drums, bass, guitar,
+         piano &amp; more — then lets you solo, loop, and slow it down to learn.</p>
+      <button id="pickBtn" class="btn-primary">Choose a song…</button>
+      <div id="pickedPath" class="picked"></div>
+      <button id="splitBtn" class="btn-go" disabled>Split it ▸</button>
+      <div id="progress" class="progress"></div>
+    </div>
+  </section>
+
+  <!-- Player -->
+  <main id="player" class="player hidden">
+    <div class="player-head">
+      <div class="now">
+        <div class="now-title" id="nowTitle">—</div>
+        <div class="now-sub" id="nowSub"></div>
+      </div>
+      <button id="newSongBtn" class="btn-ghost">↺ another song</button>
+    </div>
+
+    <div class="transport">
+      <button id="playBtn" class="play">▶</button>
+      <div class="time"><span id="cur">0:00</span> / <span id="dur">0:00</span></div>
+      <input id="seek" class="seek" type="range" min="0" max="1000" value="0" />
+    </div>
+
+    <div class="controls-row">
+      <label class="tempo">
+        Tempo <b id="tempoVal">100%</b>
+        <input id="tempo" type="range" min="50" max="100" value="100" />
+      </label>
+      <div class="loop">
+        <button id="setA" class="chip">Set A</button>
+        <span id="loopLabel" class="loop-label">Loop: off</span>
+        <button id="setB" class="chip">Set B</button>
+        <button id="clearLoop" class="chip">Clear</button>
+      </div>
+    </div>
+
+    <div id="stems" class="stems"></div>
+  </main>
+
+  <script src="renderer.js"></script>
+</body>
+</html>

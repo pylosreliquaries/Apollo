@@ -1,0 +1,14 @@
+{
+  "name": "apollo",
+  "version": "0.1.0",
+  "description": "Apollo — drop in a song, learn the instruments. Stage 1: AI stem splitter + practice player.",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron ."
+  },
+  "author": "Pylo",
+  "license": "MIT",
+  "devDependencies": {
+    "electron": "^32.0.0"
+  }
+}

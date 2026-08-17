@@ -1,0 +1,5 @@
+# Apollo backend — stem separation.
+# CPU-only PyTorch is pulled automatically by pip on machines without CUDA.
+demucs>=4.0.1
+# Demucs depends on torch/torchaudio; pinning is left to demucs to avoid
+# fighting its resolver. If mp3 decoding fails, install ffmpeg and retry.
