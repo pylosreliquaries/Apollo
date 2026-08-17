@@ -46,11 +46,58 @@ function stemsRoot() {
   return root;
 }
 
-// Resolve a python executable. Prefer the Windows launcher `py`, fall back to
-// `python`. (Overridable via APOLLO_PYTHON for odd setups.)
+// Resolve a python executable. A freshly-installed Python may not be on PATH
+// yet (Windows needs a re-login), so we also scan the standard per-user and
+// system install locations before falling back to the `py`/`python` names.
+// Overridable via APOLLO_PYTHON.
 function pythonCmd() {
-  if (process.env.APOLLO_PYTHON) return process.env.APOLLO_PYTHON;
-  return process.platform === "win32" ? "py" : "python3";
+  if (process.env.APOLLO_PYTHON && fs.existsSync(process.env.APOLLO_PYTHON)) {
+    return process.env.APOLLO_PYTHON;
+  }
+  if (process.platform === "win32") {
+    const roots = [
+      path.join(process.env.LOCALAPPDATA || "", "Programs", "Python"),
+      "C:\\Program Files\\Python312",
+      "C:\\Program Files\\Python311",
+      "C:\\Program Files\\Python313",
+    ];
+    for (const root of roots) {
+      // Direct python.exe (Program Files layout)…
+      const direct = path.join(root, "python.exe");
+      if (fs.existsSync(direct)) return direct;
+      // …or a versioned subfolder (per-user layout: .../Python/Python312/python.exe)
+      try {
+        for (const sub of fs.readdirSync(root)) {
+          const exe = path.join(root, sub, "python.exe");
+          if (fs.existsSync(exe)) return exe;
+        }
+      } catch { /* root doesn't exist; keep looking */ }
+    }
+    return "py"; // last resort; works once PATH is refreshed
+  }
+  return "python3";
+}
+
+// Demucs shells out to the `ffmpeg` binary to decode mp3/m4a/etc. A fresh
+// winget install of ffmpeg isn't on PATH until the user re-logs in, so find it
+// under the WinGet packages folder and prepend it to the child's PATH.
+function withFfmpegOnPath(env) {
+  if (process.platform !== "win32") return env;
+  const base = path.join(process.env.LOCALAPPDATA || "", "Microsoft", "WinGet", "Packages");
+  try {
+    for (const pkg of fs.readdirSync(base)) {
+      if (!/Gyan\.FFmpeg/i.test(pkg)) continue;
+      const pkgDir = path.join(base, pkg);
+      for (const build of fs.readdirSync(pkgDir)) {
+        const bin = path.join(pkgDir, build, "bin");
+        if (fs.existsSync(path.join(bin, "ffmpeg.exe"))) {
+          env.PATH = bin + path.delimiter + (env.PATH || "");
+          return env;
+        }
+      }
+    }
+  } catch { /* not found; rely on system PATH */ }
+  return env;
 }
 
 ipcMain.handle("pick-mp3", async () => {
@@ -73,7 +120,8 @@ ipcMain.handle("separate", async (_evt, inputPath, model) => {
     const script = path.join(__dirname, "backend", "separate.py");
     const args = [script, inputPath, out, model || "htdemucs_6s"];
 
-    const py = spawn(pythonCmd(), args, { windowsHide: true });
+    const env = withFfmpegOnPath({ ...process.env });
+    const py = spawn(pythonCmd(), args, { windowsHide: true, env });
     let manifestPath = null;
     let stderrTail = "";
 

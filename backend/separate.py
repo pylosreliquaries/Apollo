@@ -30,6 +30,13 @@ STEM_META = {
 }
 
 
+# Keep our stdout UTF-8 so progress lines never mojibake on Windows consoles.
+try:
+    sys.stdout.reconfigure(encoding="utf-8")
+except Exception:
+    pass
+
+
 def emit(msg: str) -> None:
     print(f"APOLLO:{msg}", flush=True)
 
@@ -48,7 +55,7 @@ def main() -> int:
         return 2
 
     out_root.mkdir(parents=True, exist_ok=True)
-    emit(f"Loading {model} — first run downloads the model (~a minute)…")
+    emit(f"Loading {model} - first run downloads the model (~a minute)...")
 
     # Invoke Demucs as a module so we don't depend on a console script on PATH.
     cmd = [
@@ -107,7 +114,7 @@ def main() -> int:
     manifest_path = stem_dir / "manifest.json"
     manifest_path.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
 
-    emit(f"Done — {len(stems)} stems ready.")
+    emit(f"Done - {len(stems)} stems ready.")
     print(f"APOLLO_MANIFEST:{manifest_path}", flush=True)
     return 0
 
