@@ -243,43 +243,64 @@ function showView(which) {
 }
 
 let learnBuilt = false;
-let currentInstrument = null;
+let curInst = null;
+let curGenre = null;
 
 function buildAcademy() {
-  const picker = $("instrumentPicker");
-  const keys = Object.keys(window.LESSONS);
-  picker.innerHTML = keys.map((k) => {
-    const it = window.LESSONS[k];
+  const ip = $("instrumentPicker");
+  const gp = $("genrePicker");
+
+  ip.innerHTML = Object.keys(window.INSTRUMENTS).map((k) => {
+    const it = window.INSTRUMENTS[k];
     return `<button class="inst-btn" data-key="${k}" style="--c:${it.color}">
-      <span class="inst-icon">${it.icon}</span>
-      <span class="inst-label">${it.label}</span>
-    </button>`;
+      <span class="inst-icon">${it.icon}</span><span class="inst-label">${it.label}</span></button>`;
   }).join("");
-  picker.querySelectorAll(".inst-btn").forEach((btn) => {
-    btn.addEventListener("click", () => selectInstrument(btn.dataset.key));
-  });
+
+  gp.innerHTML = Object.keys(window.GENRES).map((k) => {
+    const g = window.GENRES[k];
+    return `<button class="genre-btn" data-key="${k}">
+      <span class="inst-icon">${g.icon}</span><span class="inst-label">${g.label}</span></button>`;
+  }).join("");
+
+  ip.querySelectorAll(".inst-btn").forEach((b) =>
+    b.addEventListener("click", () => { curInst = b.dataset.key; markActive(); renderPath(); }));
+  gp.querySelectorAll(".genre-btn").forEach((b) =>
+    b.addEventListener("click", () => { curGenre = b.dataset.key; markActive(); renderPath(); }));
+
+  curInst = Object.keys(window.INSTRUMENTS)[0];
+  curGenre = window.GENRES.metal ? "metal" : Object.keys(window.GENRES)[0];
   learnBuilt = true;
-  selectInstrument(keys[0]);
+  markActive();
+  renderPath();
 }
 
-function selectInstrument(key) {
-  currentInstrument = key;
+function markActive() {
   document.querySelectorAll(".inst-btn").forEach((b) =>
-    b.classList.toggle("active", b.dataset.key === key));
-  renderRoadmap(window.LESSONS[key]);
+    b.classList.toggle("active", b.dataset.key === curInst));
+  document.querySelectorAll(".genre-btn").forEach((b) =>
+    b.classList.toggle("active", b.dataset.key === curGenre));
 }
 
-function renderRoadmap(inst) {
-  const road = $("roadmap");
-  const tiers = inst.tiers.map((t, i) => {
+// Stitch instrument foundations (levels 1-4) + genre specialization (5-6).
+function renderPath() {
+  const inst = window.INSTRUMENTS[curInst];
+  const genre = window.GENRES[curGenre];
+  const combined = [
+    ...inst.foundations.map((t, i) => ({ ...t, level: i + 1, kind: "foundation" })),
+    ...genre.tiers.map((t, i) => ({ ...t, level: inst.foundations.length + 1 + i, kind: "genre" })),
+  ];
+
+  const tiersHtml = combined.map((t, i) => {
     const skills = t.skills.map((s) => `<li>${s}</li>`).join("");
     const open = i === 0 ? " open" : "";
+    const isPeak = i === combined.length - 1;
+    const tag = t.kind === "genre" ? `<span class="tier-tag">${genre.label}</span>` : "";
     return `
-      <div class="tier${open}" data-idx="${i}" style="--c:${inst.color}">
+      <div class="tier${open}" style="--c:${inst.color}">
         <div class="tier-head">
           <div class="tier-badge">${t.level}</div>
           <div class="tier-heading">
-            <div class="tier-name">${t.name}${t.level === 6 ? ' <span class="skull">💀</span>' : ""}</div>
+            <div class="tier-name">${t.name} ${tag}${isPeak ? ` <span class="skull">${genre.icon}</span>` : ""}</div>
             <div class="tier-goal">${t.goal}</div>
           </div>
           <div class="tier-caret">▾</div>
@@ -292,16 +313,16 @@ function renderRoadmap(inst) {
       </div>`;
   }).join("");
 
-  road.innerHTML = `
+  $("roadmap").innerHTML = `
     <div class="inst-intro" style="--c:${inst.color}">
       <div class="inst-intro-top"><span class="inst-icon big">${inst.icon}</span>
-        <div><div class="inst-title">${inst.label}</div>
-        <div class="inst-blurb">${inst.blurb}</div></div></div>
+        <div><div class="inst-title">${genre.label} ${inst.label} <span class="peak-emoji">${genre.icon}</span></div>
+        <div class="inst-blurb">Beginner → ${genre.label.toLowerCase()} mastery. ${genre.blurb}</div></div></div>
       <div class="inst-gear"><b>Gear:</b> ${inst.gear}</div>
     </div>
-    <div class="tiers">${tiers}</div>`;
+    <div class="tiers">${tiersHtml}</div>`;
 
-  road.querySelectorAll(".tier-head").forEach((head) => {
+  $("roadmap").querySelectorAll(".tier-head").forEach((head) => {
     head.addEventListener("click", () => head.parentElement.classList.toggle("open"));
   });
 }

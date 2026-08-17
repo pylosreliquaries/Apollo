@@ -6,10 +6,17 @@ down (without the chipmunk pitch shift).
 
 Named after the Greek god of music. Part of [Pylo's Reliquaries](https://pylosreliquaries.github.io).
 
-## Status — Stage 1: The Splitter
-- ✅ MP3 → 6 stems (vocals, drums, bass, guitar, piano, other) via **Demucs**
-- ✅ Practice player: per-stem **mute / solo / volume**, **A/B loop**, **tempo 50–100%** with pitch preserved
-- ⏳ Stage 2 (transcribe stems → tabs / piano-roll) and Stage 3 (Synthesia play-along) are next
+## Status
+**Stage 1 — The Splitter** ✅
+- MP3 → 6 stems (vocals, drums, bass, guitar, piano, other) via **Demucs**
+- Practice player: per-stem **mute / solo / volume**, **A/B loop**, **tempo 50–100%** with pitch preserved
+
+**The Academy** ✅ (Learn tab)
+- Composable roadmaps: pick an **instrument** + a **genre** → a beginner→mastery path
+- Instruments and genres are data in `renderer/lessons.js` (`window.INSTRUMENTS`, `window.GENRES`) — add either as a single block
+- Path = instrument foundations (levels 1–4) + genre specialization (5–6)
+
+⏳ Next: Stage 2 (transcribe stems → tabs / piano-roll), Stage 3 (Synthesia play-along)
 
 ## Setup (one time)
 Apollo has two parts: a Node/Electron UI and a Python (Demucs) backend.

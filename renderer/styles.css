@@ -55,6 +55,21 @@ body {
 .inst-icon { font-size: 18px; }
 .inst-icon.big { font-size: 34px; }
 
+.picker-label { text-transform: uppercase; letter-spacing: 2px; font-size: 11px;
+  color: var(--ink-faint); font-weight: 700; margin: 4px 0 8px; }
+
+/* genre buttons — gold accent (no per-item color) */
+.genre-btn { display: flex; align-items: center; gap: 8px; background: var(--panel-2);
+  border: 1px solid var(--line); color: var(--ink-soft); border-radius: 12px;
+  padding: 10px 16px; font-size: 14px; font-weight: 600; transition: all .16s; }
+.genre-btn:hover { border-color: var(--gold-deep); color: var(--ink); }
+.genre-btn.active { background: var(--gold); color: #14100a; border-color: var(--gold); }
+
+.peak-emoji { font-size: 18px; }
+.tier-tag { font-size: 10px; text-transform: uppercase; letter-spacing: 1.5px;
+  color: var(--c); border: 1px solid var(--c); border-radius: 999px;
+  padding: 1px 8px; margin-left: 6px; vertical-align: middle; font-weight: 700; }
+
 .inst-intro { background: linear-gradient(180deg, var(--panel-2), var(--panel));
   border: 1px solid var(--line); border-left: 3px solid var(--c);
   border-radius: 12px; padding: 18px 20px; margin-bottom: 18px; }
