@@ -81,12 +81,18 @@
             <button id="modePlayalong" class="seg">Play-along</button>
           </div>
           <button id="countInBtn" class="chip chip-go" style="display:none">▶ From here</button>
+          <button id="scoreBtn" class="chip" style="display:none">🎙 Score my playing</button>
         </div>
-        <div id="notation" class="notation"></div>
         <div id="highwayWrap" class="highway-wrap hidden">
           <canvas id="highway" class="highway"></canvas>
           <div id="countIn" class="count-in hidden"></div>
+          <div id="scoreHud" class="score-hud hidden">
+            <div class="score-acc" id="scoreAcc">100%</div>
+            <div class="score-meta"><span id="scoreCombo">—</span> · <span id="scoreCount">0/0</span></div>
+          </div>
         </div>
+        <div id="scoreHint" class="score-hint hidden">🎧 Use headphones and play your instrument — I muted this stem so I can hear you. Pitched stems are graded by note; drums by timing.</div>
+        <div id="notation" class="notation"></div>
       </div>
     </main>
   </div>
@@ -244,6 +250,7 @@
   <script src="band.js"></script>
   <script src="notation.js"></script>
   <script src="playalong.js"></script>
+  <script src="scoring.js"></script>
   <script src="renderer.js"></script>
 </body>
 </html>

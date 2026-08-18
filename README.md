@@ -23,6 +23,11 @@ Named after the Greek god of music. Part of [Pylo's Reliquaries](https://pylosre
 - The highway clock **is** the audio's own time, so it stays locked through **slow-down** and **A/B loop**; a **▶ From here** button runs a 3-2-1 count-in
 - Canvas-rendered at 60fps. `renderer/playalong.js`
 
+**Stage 4 — Scoring** ✅
+- On the play-along highway, hit **🎙 Score my playing**: Apollo mutes the stem you're practicing (so the band plays but your part doesn't) and grades you via the mic
+- Pitched stems are judged **note-by-note by pitch-class** (octave-tolerant); drums by **onset timing**. Notes light **green** (nailed) or **red** (missed) as they cross the hit line
+- Live **accuracy % + combo** HUD. Best with headphones. `renderer/scoring.js`
+
 **The Academy** ✅ (Learn tab)
 - Composable roadmaps: pick an **instrument** + a **genre** → a beginner→mastery path
 - Instruments and genres are data in `renderer/lessons.js` (`window.INSTRUMENTS`, `window.GENRES`) — add either as a single block
@@ -43,7 +48,8 @@ Named after the Greek god of music. Part of [Pylo's Reliquaries](https://pylosre
 - **Follow me**: locks the band to your tempo & root note in real time
 - **Join the band**: plays a groove/progression you jam over. `renderer/band.js`
 
-⏳ Next: Stage 4 (mic scoring — grade your playing against the notes)
+🎉 The full four-stage vision is playable: **split → transcribe → play along → get scored.**
+⏳ Ideas beyond: per-song progress tracking, export tabs, publish as a relic.
 
 ## Setup (one time)
 Apollo has two parts: a Node/Electron UI and a Python (Demucs) backend.
@@ -68,7 +74,7 @@ downloads the Demucs model (~a minute); after that it's CPU-only separation
 
 ## How it fits together
 ```
-renderer/    the UI: player (renderer.js), notation.js (timeline), playalong.js (highway), + styles.css
+renderer/    the UI: player (renderer.js), notation.js (timeline), playalong.js (highway), scoring.js (mic grading), + styles.css
 main.js      Electron main; spawns the splitter, streams progress
 preload.js   safe IPC bridge
 backend/

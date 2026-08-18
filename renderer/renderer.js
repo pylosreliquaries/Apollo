@@ -123,6 +123,7 @@ function renderStem(state) {
   const vol = row.querySelector(".vol");
   state.row = row;
   state.notesBtn = nBtn;
+  state.muteBtn = mBtn;
 
   nBtn.addEventListener("click", () => {
     if (!state.notesData) return;
@@ -131,9 +132,7 @@ function renderStem(state) {
   });
 
   mBtn.addEventListener("click", () => {
-    state.muted = !state.muted;
-    mBtn.classList.toggle("on-mute", state.muted);
-    row.classList.toggle("muted", state.muted);
+    setStemMuted(state, !state.muted);
     applyMix();
   });
   sBtn.addEventListener("click", () => {
@@ -147,6 +146,14 @@ function renderStem(state) {
     applyMix();
   });
   return row;
+}
+
+// Set a stem's mute state and keep its row buttons in sync (shared by the mute
+// button and by scoring, which mutes the stem you're being graded on).
+function setStemMuted(state, val) {
+  state.muted = val;
+  if (state.muteBtn) state.muteBtn.classList.toggle("on-mute", val);
+  if (state.row) state.row.classList.toggle("muted", val);
 }
 
 // Recompute every stem's effective volume from mute/solo/volume state.
@@ -223,8 +230,12 @@ function tick() {
       $("cur").textContent = fmt(t);
     }
     if (activeNotesStem) {
-      if (notationMode === "playalong") window.PlayAlong.frame(t);
-      else window.Notation.tick(t);
+      if (notationMode === "playalong") {
+        window.PlayAlong.frame(t);
+        if (window.Scoring.isActive()) window.Scoring.update(t);
+      } else {
+        window.Notation.tick(t);
+      }
     }
     // Loop back at B.
     if (loopA !== null && loopB !== null && t >= loopB) {
@@ -286,8 +297,11 @@ $("transcribeBtn").addEventListener("click", async () => {
 
 let notationMode = "timeline";   // "timeline" | "playalong" — sticky across stems
 let countingIn = false;
+let scoringStem = null;          // the stem currently being graded
+let scorePrevMuted = false;      // its mute state before scoring muted it
 
 function openNotation(state) {
+  stopScoring();                 // don't carry a grading session onto a new stem
   activeNotesStem = state;
   stems.forEach((s) => s.row && s.row.classList.toggle("showing-notes", s === state));
   $("notationPanel").classList.remove("hidden");
@@ -308,11 +322,45 @@ function applyNotationMode() {
   $("notation").classList.toggle("hidden", play);
   $("highwayWrap").classList.toggle("hidden", !play);
   $("countInBtn").style.display = play ? "" : "none";
+  $("scoreBtn").style.display = play ? "" : "none";
+  if (!play) stopScoring();      // leaving the highway ends any grading session
   if (play) window.PlayAlong.open($("highway"), activeNotesStem.notesData, activeNotesStem.meta.color);
   else window.Notation.open($("notation"), activeNotesStem.notesData, activeNotesStem.meta.color);
 }
 
+async function startScoring(state) {
+  scoringStem = state;
+  scorePrevMuted = state.muted;
+  setStemMuted(state, true);     // hear the band, not the recorded part — mic hears you
+  applyMix();
+  $("scoreBtn").classList.add("on");
+  $("scoreBtn").textContent = "■ Stop scoring";
+  $("scoreHud").classList.remove("hidden");
+  $("scoreHint").classList.remove("hidden");
+  const ok = await window.Scoring.start(state.notesData);
+  if (!ok) stopScoring();        // mic unavailable
+}
+
+function stopScoring() {
+  if (!scoringStem) return;
+  if (window.Scoring) window.Scoring.stop();
+  setStemMuted(scoringStem, scorePrevMuted);
+  applyMix();
+  scoringStem = null;
+  $("scoreBtn").classList.remove("on");
+  $("scoreBtn").textContent = "🎙 Score my playing";
+  $("scoreHud").classList.add("hidden");
+  $("scoreHint").classList.add("hidden");
+}
+
+$("scoreBtn").addEventListener("click", () => {
+  if (!activeNotesStem) return;
+  if (scoringStem) stopScoring();
+  else startScoring(activeNotesStem);
+});
+
 function closeNotation() {
+  stopScoring();
   activeNotesStem = null;
   stems.forEach((s) => s.row && s.row.classList.remove("showing-notes"));
   if (window.Notation) window.Notation.clear();

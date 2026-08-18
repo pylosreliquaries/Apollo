@@ -17,9 +17,12 @@
   const BLACK = { 1: 1, 3: 1, 6: 1, 8: 1, 10: 1 };
   const TUNING = { guitar: [40, 45, 50, 55, 59, 64], bass: [28, 33, 38, 43] };
 
+  const HIT = "#6ad48c", MISS = "#d6606e";   // scored-note colours (Stage 4)
   let cv = null, ctx = null, data = null, color = "#ffd469";
   let dpr = 1, W = 0, H = 0, hitY = 0;
   let lo = 55, hi = 67;      // pitch range for roll mode
+
+  const fillFor = (st) => (st === true ? HIT : st === false ? MISS : color);
 
   function assignFret(midi, strings) {
     let best = null;
@@ -89,13 +92,14 @@
     ctx.restore();
   }
 
-  function drawGem(x, w, top, bottom, label, headY, now, s) {
+  function drawGem(x, w, top, bottom, label, headY, now, s, st) {
     const h = Math.max(9, bottom - top);
     const g = nearGlow(headY);
+    const fill = fillFor(st);
     ctx.save();
-    ctx.fillStyle = color;
-    ctx.globalAlpha = 0.55 + 0.45 * g;
-    if (g > 0.15) { ctx.shadowColor = color; ctx.shadowBlur = 4 + 14 * g; }
+    ctx.fillStyle = fill;
+    ctx.globalAlpha = st === false ? 0.4 : 0.55 + 0.45 * g;
+    if (g > 0.15 || st !== undefined) { ctx.shadowColor = fill; ctx.shadowBlur = 4 + 14 * g; }
     roundRect(x, top, w, h, 5); ctx.fill();
     ctx.restore();
     if (label !== null && h >= 12) {
@@ -122,7 +126,7 @@
       const { str, fret } = assignFret(n.midi, strings);
       const cx = laneW * (str + 0.5), gw = Math.min(46, laneW * 0.72);
       const bottom = yFor(n.s, now), top = yFor(n.e, now);
-      drawGem(cx - gw / 2, gw, top, bottom, String(fret), bottom, now, n.s);
+      drawGem(cx - gw / 2, gw, top, bottom, String(fret), bottom, now, n.s, n.hit);
     }
   }
 
@@ -145,7 +149,7 @@
       if (n.s > now + LOOK || n.e < now - PAST) continue;
       const x = (n.midi - lo) * noteW;
       const bottom = yFor(n.s, now), top = yFor(n.e, now);
-      drawGem(x + 1, noteW - 2, top, Math.min(bottom, hitY), null, bottom, now, n.s);
+      drawGem(x + 1, noteW - 2, top, Math.min(bottom, hitY), null, bottom, now, n.s, n.hit);
     }
   }
 
@@ -156,10 +160,13 @@
     ctx.strokeRect(x, 0, laneW, H);
     ctx.restore();
     drawHitLine();
-    for (const t of data.onsets || []) {
+    const onsets = data.onsets || [];
+    for (let i = 0; i < onsets.length; i++) {
+      const t = onsets[i];
       if (t > now + LOOK || t < now - PAST) continue;
       const y = yFor(t, now);
-      drawGem(x + 6, laneW - 12, y - 6, y + 6, null, y, now, t);
+      const st = data._onset ? data._onset[i] : undefined;
+      drawGem(x + 6, laneW - 12, y - 6, y + 6, null, y, now, t, st);
     }
   }
 

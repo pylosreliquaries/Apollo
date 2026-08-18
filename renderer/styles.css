@@ -341,3 +341,14 @@ button { cursor: pointer; font-family: inherit; }
   30% { opacity: 1; }
   100% { transform: scale(1); opacity: .85; }
 }
+
+/* ---- Scoring (Stage 4) ---- */
+.chip.on { background: var(--ember); color: #fff; border-color: var(--ember); font-weight: 600; }
+.score-hud { position: absolute; top: 10px; right: 12px; text-align: right;
+  background: rgba(11,10,9,.55); border: 1px solid var(--line); border-radius: 10px;
+  padding: 6px 12px; pointer-events: none; }
+.score-acc { font-size: 26px; font-weight: 800; color: #6ad48c; line-height: 1; }
+.score-acc.warn { color: var(--ember); }
+.score-meta { font-size: 11px; color: var(--ink-faint); margin-top: 3px; letter-spacing: .5px; }
+.score-hint { margin: 8px 2px 0; color: var(--ink-soft); font-size: 12px;
+  border-left: 2px solid var(--gold-deep); padding-left: 10px; }
