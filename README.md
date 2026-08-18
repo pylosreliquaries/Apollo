@@ -17,6 +17,12 @@ Named after the Greek god of music. Part of [Pylo's Reliquaries](https://pylosre
 - Tap **♪** on a stem to open its notation on a scrolling timeline with a **playhead synced to playback** (works with slow-down & A/B loop)
 - Pitched notes come from Spotify's **basic-pitch** run through **ONNX** (no TensorFlow needed); drums use an onset detector. `backend/transcribe.py`, `renderer/notation.js`
 
+**Stage 3 — Play-Along** ✅
+- Flip the notation panel to **Play-along** for a Guitar-Hero / Synthesia scrolling **highway**: notes fall toward a hit line that is *now* in the song
+- **tab** stems fall down one lane per string (with fret numbers), **piano/vocals** fall onto a **keyboard strip** (Synthesia-style), **drums** fall as hit bars
+- The highway clock **is** the audio's own time, so it stays locked through **slow-down** and **A/B loop**; a **▶ From here** button runs a 3-2-1 count-in
+- Canvas-rendered at 60fps. `renderer/playalong.js`
+
 **The Academy** ✅ (Learn tab)
 - Composable roadmaps: pick an **instrument** + a **genre** → a beginner→mastery path
 - Instruments and genres are data in `renderer/lessons.js` (`window.INSTRUMENTS`, `window.GENRES`) — add either as a single block
@@ -37,7 +43,7 @@ Named after the Greek god of music. Part of [Pylo's Reliquaries](https://pylosre
 - **Follow me**: locks the band to your tempo & root note in real time
 - **Join the band**: plays a groove/progression you jam over. `renderer/band.js`
 
-⏳ Next: Stage 3 (Synthesia / Guitar-Hero scrolling play-along), Stage 4 (mic scoring)
+⏳ Next: Stage 4 (mic scoring — grade your playing against the notes)
 
 ## Setup (one time)
 Apollo has two parts: a Node/Electron UI and a Python (Demucs) backend.
@@ -62,7 +68,7 @@ downloads the Demucs model (~a minute); after that it's CPU-only separation
 
 ## How it fits together
 ```
-renderer/    the UI + practice player (index.html, renderer.js, styles.css)
+renderer/    the UI: player (renderer.js), notation.js (timeline), playalong.js (highway), + styles.css
 main.js      Electron main; spawns the splitter, streams progress
 preload.js   safe IPC bridge
 backend/

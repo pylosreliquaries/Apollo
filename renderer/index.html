@@ -76,8 +76,17 @@
         <div class="notation-head">
           <span id="notationTitle">Notation</span>
           <span class="notation-hint" id="notationHint"></span>
+          <div class="notation-modes">
+            <button id="modeTimeline" class="seg active">Timeline</button>
+            <button id="modePlayalong" class="seg">Play-along</button>
+          </div>
+          <button id="countInBtn" class="chip chip-go" style="display:none">▶ From here</button>
         </div>
-        <div id="notation" class="notation hidden"></div>
+        <div id="notation" class="notation"></div>
+        <div id="highwayWrap" class="highway-wrap hidden">
+          <canvas id="highway" class="highway"></canvas>
+          <div id="countIn" class="count-in hidden"></div>
+        </div>
       </div>
     </main>
   </div>
@@ -234,6 +243,7 @@
   <script src="tuner.js"></script>
   <script src="band.js"></script>
   <script src="notation.js"></script>
+  <script src="playalong.js"></script>
   <script src="renderer.js"></script>
 </body>
 </html>

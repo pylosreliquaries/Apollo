@@ -222,7 +222,10 @@ function tick() {
       $("seek").value = Math.min(1000, (t / duration) * 1000);
       $("cur").textContent = fmt(t);
     }
-    if (activeNotesStem) window.Notation.tick(t);
+    if (activeNotesStem) {
+      if (notationMode === "playalong") window.PlayAlong.frame(t);
+      else window.Notation.tick(t);
+    }
     // Loop back at B.
     if (loopA !== null && loopB !== null && t >= loopB) {
       syncAll(loopA);
@@ -281,25 +284,80 @@ $("transcribeBtn").addEventListener("click", async () => {
   }
 });
 
+let notationMode = "timeline";   // "timeline" | "playalong" — sticky across stems
+let countingIn = false;
+
 function openNotation(state) {
   activeNotesStem = state;
   stems.forEach((s) => s.row && s.row.classList.toggle("showing-notes", s === state));
   $("notationPanel").classList.remove("hidden");
-  $("notationTitle").textContent = `${state.meta.label} · ${VIEW_LABEL[state.view] || "Notes"}`;
   const d = state.notesData;
+  $("notationTitle").textContent = `${state.meta.label} · ${VIEW_LABEL[state.view] || "Notes"}`;
   const count = d.kind === "grid" ? (d.onsets || []).length : (d.notes || []).length;
-  $("notationHint").textContent = d.kind === "grid"
-    ? `${count} hits · playhead follows the song`
-    : `${count} notes · playhead follows the song`;
-  window.Notation.open($("notation"), d, state.meta.color);
+  $("notationHint").textContent = d.kind === "grid" ? `${count} hits` : `${count} notes`;
+  applyNotationMode();
+}
+
+// Show whichever view (static timeline vs falling highway) is selected for the
+// currently-open stem.
+function applyNotationMode() {
+  if (!activeNotesStem) return;
+  const play = notationMode === "playalong";
+  $("modeTimeline").classList.toggle("active", !play);
+  $("modePlayalong").classList.toggle("active", play);
+  $("notation").classList.toggle("hidden", play);
+  $("highwayWrap").classList.toggle("hidden", !play);
+  $("countInBtn").style.display = play ? "" : "none";
+  if (play) window.PlayAlong.open($("highway"), activeNotesStem.notesData, activeNotesStem.meta.color);
+  else window.Notation.open($("notation"), activeNotesStem.notesData, activeNotesStem.meta.color);
 }
 
 function closeNotation() {
   activeNotesStem = null;
   stems.forEach((s) => s.row && s.row.classList.remove("showing-notes"));
   if (window.Notation) window.Notation.clear();
+  if (window.PlayAlong) window.PlayAlong.close();
+  $("highwayWrap").classList.add("hidden");
+  $("countInBtn").style.display = "none";
+  $("countIn").classList.add("hidden");
+  countingIn = false;
   $("notationPanel").classList.add("hidden");
 }
+
+$("modeTimeline").addEventListener("click", () => { notationMode = "timeline"; applyNotationMode(); });
+$("modePlayalong").addEventListener("click", () => { notationMode = "playalong"; applyNotationMode(); });
+window.addEventListener("resize", () => {
+  if (activeNotesStem && notationMode === "playalong") window.PlayAlong.resize();
+});
+
+// 3-2-1 visual count-in (tempo-agnostic), then play from the current position.
+$("countInBtn").addEventListener("click", () => {
+  const m = master();
+  if (!m || countingIn) return;
+  stems.forEach((s) => s.audio.pause());
+  $("playBtn").textContent = "▶";
+  countingIn = true;
+  const overlay = $("countIn");
+  overlay.classList.remove("hidden");
+  let n = 3;
+  overlay.textContent = n;
+  overlay.classList.add("pulse");
+  const iv = setInterval(() => {
+    n -= 1;
+    overlay.classList.remove("pulse"); void overlay.offsetWidth; overlay.classList.add("pulse");
+    if (n > 0) overlay.textContent = n;
+    else if (n === 0) overlay.textContent = "GO";
+    else {
+      clearInterval(iv);
+      overlay.classList.add("hidden");
+      overlay.classList.remove("pulse");
+      countingIn = false;
+      syncAll(m.currentTime);
+      stems.forEach((s) => s.audio.play());
+      $("playBtn").textContent = "⏸";
+    }
+  }, 600);
+});
 
 // ===========================================================================
 // The Academy — beginner → death metal roadmaps (data in lessons.js).
